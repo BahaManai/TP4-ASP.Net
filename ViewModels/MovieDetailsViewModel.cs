@@ -1,4 +1,6 @@
-namespace ASPCoreFirstApp.Models.VM;
+using ASPCoreFirstApp.Models;
+
+namespace ASPCoreFirstApp.ViewModels;
 
 public class MovieDetailsViewModel
 {

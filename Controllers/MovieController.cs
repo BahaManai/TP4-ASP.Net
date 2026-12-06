@@ -1,6 +1,7 @@
+using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
-using ASPCoreFirstApp.Models.VM;
 using ASPCoreFirstApp.Services;
+using ASPCoreFirstApp.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -9,13 +10,13 @@ namespace ASPCoreFirstApp.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext _db;
+    private readonly CatalogDbContext _db;
     private readonly RentalDbContext _rentalDb;
     private readonly RentalService _rentalService;
     private readonly MongoReviewService _reviewService;
 
     public MovieController(
-        ApplicationDbContext db,
+        CatalogDbContext db,
         RentalDbContext rentalDb,
         RentalService rentalService,
         MongoReviewService reviewService)

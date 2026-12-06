@@ -1,6 +1,7 @@
+using ASPCoreFirstApp.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace ASPCoreFirstApp.Models;
+namespace ASPCoreFirstApp.Data;
 
 public class RentalDbContext : DbContext
 {

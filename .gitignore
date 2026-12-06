@@ -10,7 +10,7 @@
 [Bb]in/
 [Oo]bj/
 artifacts/
-
+Reference/
 # NuGet
 *.nupkg
 .nuget/

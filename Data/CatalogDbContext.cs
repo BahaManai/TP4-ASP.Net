@@ -1,17 +1,17 @@
-using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using ASPCoreFirstApp.Models;
+using Microsoft.EntityFrameworkCore;
 
-namespace ASPCoreFirstApp.Models;
+namespace ASPCoreFirstApp.Data;
 
-public class ApplicationDbContext : DbContext
+public class CatalogDbContext : DbContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    public CatalogDbContext(DbContextOptions<CatalogDbContext> options)
         : base(options)
     {
     }
 
     public DbSet<Movie> Movies => Set<Movie>();
-
     public DbSet<Genre> Genres => Set<Genre>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -1,4 +1,5 @@
-using ASPCoreFirstApp.Models;
+using ASPCoreFirstApp.Data;
+using ASPCoreFirstApp.Repositories;
 using ASPCoreFirstApp.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,10 +7,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection2")));
+builder.Services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddSingleton<IReviewRepository, MongoReviewRepository>();
 builder.Services.AddSingleton<MongoReviewService>();
 builder.Services.AddScoped<RentalService>();
 

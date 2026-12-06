@@ -1,34 +1,26 @@
 using ASPCoreFirstApp.Models;
-using MongoDB.Driver;
+using ASPCoreFirstApp.Repositories;
 
 namespace ASPCoreFirstApp.Services;
 
 public class MongoReviewService
 {
-    private readonly IMongoCollection<MovieReview> _reviews;
+    private readonly IReviewRepository _reviewRepository;
 
-    public MongoReviewService(IConfiguration configuration)
+    public MongoReviewService(IReviewRepository reviewRepository)
     {
-        var connectionString = configuration["MongoDb:ConnectionString"]
-            ?? throw new InvalidOperationException("MongoDb:ConnectionString is not configured.");
-        var databaseName = configuration["MongoDb:DatabaseName"]
-            ?? throw new InvalidOperationException("MongoDb:DatabaseName is not configured.");
-
-        _reviews = new MongoClient(connectionString)
-            .GetDatabase(databaseName)
-            .GetCollection<MovieReview>("movieReviews");
+        _reviewRepository = reviewRepository;
     }
 
     public Task<List<MovieReview>> GetByMovieAsync(int movieId)
-        => _reviews.Find(review => review.MovieId == movieId).ToListAsync();
+        => _reviewRepository.GetByMovieAsync(movieId);
 
     public Task AddAsync(MovieReview review)
-        => _reviews.InsertOneAsync(review);
+        => _reviewRepository.AddAsync(review);
 
     public async Task<double> GetAverageRatingAsync(int movieId)
     {
-        var reviews = await GetByMovieAsync(movieId);
-        if (reviews.Count == 0) return 0;
-        return reviews.Average(review => review.Rating);
+        var reviews = await _reviewRepository.GetByMovieAsync(movieId);
+        return reviews.Count == 0 ? 0 : reviews.Average(review => review.Rating);
     }
 }

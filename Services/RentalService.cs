@@ -1,3 +1,4 @@
+using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,11 +6,11 @@ namespace ASPCoreFirstApp.Services;
 
 public class RentalService
 {
-    private readonly ApplicationDbContext _catalogDb;
+    private readonly CatalogDbContext _catalogDb;
     private readonly RentalDbContext _rentalDb;
 
     public RentalService(
-        ApplicationDbContext catalogDb,
+        CatalogDbContext catalogDb,
         RentalDbContext rentalDb)
     {
         _catalogDb = catalogDb;

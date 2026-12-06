@@ -1,17 +1,45 @@
-# TP2 et TP3 - Frameworks de développement ASP.NET Core
+# TP1, TP2 et TP3 - Frameworks de développement ASP.NET Core
 
-Application ASP.NET Core MVC réalisée dans le cadre des TP2 et TP3.
+Application ASP.NET Core MVC (`ASPCoreFirstApp`) développée de manière évolutive dans le cadre des **TP1, TP2 et TP3**.
 
-Le projet présente l'utilisation de trois approches de persistance de données dans une même application :
+Le projet couvre les bases d'ASP.NET Core MVC (TP1), la persistance relationnelle avec Entity Framework Core et le CRUD complet (TP2), jusqu'à la version finale du TP3 qui compare **trois approches de persistance** dans une même application :
 
-- SQL Server avec Entity Framework Core pour le catalogue ;
-- SQL Server avec un second DbContext pour les locations ;
-- MongoDB pour les avis des clients.
+- **SQL Server (`CinemaDb`)** avec `ApplicationDbContext` pour le catalogue (`Genre`, `Movie`) ;
+- **SQL Server (`CinemaRentalDb`, schéma `rental`)** avec `RentalDbContext` pour la location (`MembershipType`, `Customer`, `Rental`) ;
+- **MongoDB (`CinemaReviews`)** avec `MongoDB.Driver` pour les avis clients de structure variable (`MovieReview`).
 
 ## Auteur
 
 - **Baha Eddine Manai**
 - Classe : **GL3**
+
+## Résumé du travail réalisé (TP1 → TP3)
+
+### TP1 — Introduction à ASP.NET Core MVC, Routage & ViewModels
+
+- Création du projet ASP.NET Core MVC `ASPCoreFirstApp` suivant le patron Modèle-Vue-Contrôleur.
+- Définition des premiers modèles métier (`Movie`, `Customer`) et des vues Razor associées.
+- Mise en pratique du système de routage ASP.NET Core (routage conventionnel via `MapControllerRoute`, routage par attributs et contraintes sur les paramètres d'URL).
+- Introduction des **ViewModels** (`MovieCustomerViewModel`) afin de transmettre plusieurs modèles sur une même vue Razor.
+- *(À partir du TP2, les données statiques initiales ont été migrées vers SQL Server via Entity Framework Core.)*
+
+### TP2 — Entity Framework Core (Code First) & CRUD complet
+
+- Configuration d'EF Core en approche **Code First** avec SQL Server LocalDB (`appsettings.json`, `ApplicationDbContext`, injection de dépendances dans `Program.cs`, migrations).
+- Modélisation de la relation **1–N** entre `Genre` et `Movie` et premiers jeux de données initiaux (`HasData`).
+- Implémentation du **CRUD complet** (`Index`, `Details`, `Create`, `Edit`, `Delete`) pour les films et gestion des genres, avec protection anti-CSRF (`[ValidateAntiForgeryToken]`) et anti-sur-postage (`[Bind]`).
+- Ajout du **tri dynamique** (par nom ou par genre) et de la **pagination** sur la liste des films.
+- Introduction d'un second contexte (`RentalDbContext`) et de la connexion à MongoDB.
+
+### TP3 — Relations, Seed Data, Multi-DbContext & NoSQL (version finale)
+
+- Séparation propre en **deux bases SQL Server** (`CinemaDb` et `CinemaRentalDb` avec schéma `rental`) et **deux historiques de migrations indépendants** (`Migrations/Catalog` et `Migrations/Rental` avec `--context`).
+- Ajout des entités `MembershipType`, `Customer` et `Rental` (`MovieId` utilisé comme référence logique inter-bases, sans propriété de navigation EF vers `Movie`).
+- Affichage des clients avec comparaison directe **`Include` vs `Select` (projection)**, utilisation de `AsNoTracking()` et affichage du SQL généré (`ToQueryString()`) directement dans la vue et les logs.
+- Validation des formulaires (`[Required]`, `[StringLength]`, `[EmailAddress]`, messages en français) et affichage des erreurs `ModelState`.
+- **Seed Data** complet : genres chargés depuis `Data/Seed/genres.json` (copié dans le dossier de sortie via `.csproj`), films initiaux, types d'abonnements et clients de départ.
+- Service de location inter-bases (`RentalService`) gérant la modification de `Movie.IsAvailable` et l'insertion dans `rental.Rentals`, avec **mécanisme de compensation** en cas d'échec de la seconde écriture.
+- Intégration complète de **MongoDB** (`MongoReviewService`, `MovieReview`) dans la page `Details` d'un film via `MovieDetailsViewModel` : affichage des avis, ajout d'un avis (note, commentaire, tags, langue, spoiler) et calcul de la note moyenne.
 
 ## Technologies utilisées
 
@@ -258,10 +286,11 @@ MongoDB n'est pas lié par clé étrangère aux tables SQL. Cette séparation pe
 
 ## Installation
 
-Ouvrir un terminal dans le dossier du projet :
+Cloner le dépôt puis ouvrir un terminal dans le dossier du projet :
 
 ```powershell
-cd "C:\Users\bahae\OneDrive\Bureau\ASPCoreFirstApp"
+git clone https://github.com/BahaManai/TP1-TP2-TP3-ASP.Net.git
+cd TP1-TP2-TP3-ASP.Net
 ```
 
 Restaurer les packages :

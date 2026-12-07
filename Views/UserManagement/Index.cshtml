@@ -1,0 +1,30 @@
+@model IEnumerable<UserListItemVm>
+@{
+    ViewData["Title"] = "Gestion des utilisateurs";
+}
+
+<div class="page-header">
+    <h1>Utilisateurs</h1>
+</div>
+
+<div class="table-card">
+    <table class="table table-hover table-striped">
+        <thead>
+            <tr>
+                <th>E-mail</th>
+                <th>Ville</th>
+                <th>Rôles</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var user in Model)
+        {
+            <tr>
+                <td>@user.Email</td>
+                <td>@user.City</td>
+                <td>@user.Roles</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

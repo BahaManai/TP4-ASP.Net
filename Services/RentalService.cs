@@ -32,7 +32,14 @@ public class RentalService : IRentalService
         if (!customerExists) return (false, "Le client sélectionné n'existe pas.");
 
         movie.IsAvailable = false;
-        await _movieRepository.SaveChangesAsync();
+        try
+        {
+            await _movieRepository.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return (false, "Ce film vient tout juste d'être loué par un autre utilisateur.");
+        }
 
         try
         {
@@ -51,6 +58,38 @@ public class RentalService : IRentalService
             await _movieRepository.SaveChangesAsync();
             return (false, "La location a échoué. Les modifications ont été annulées.");
         }
+    }
+
+    // Q11 : Contrôle de propriété côté service (protection contre IDOR)
+    public async Task<(RentalAccessStatus Status, RentalDetailsVm? Details)> GetRentalDetailsForCustomerAsync(
+        int rentalId,
+        int customerId)
+    {
+        var rental = await _rentalRepository.Query()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == rentalId);
+
+        if (rental is null)
+            return (RentalAccessStatus.NotFound, null);
+
+        if (rental.CustomerId != customerId)
+            return (RentalAccessStatus.Forbidden, null);
+
+        var movie = await _movieRepository.Query()
+            .AsNoTracking()
+            .Include(m => m.Genre)
+            .FirstOrDefaultAsync(m => m.Id == rental.MovieId);
+
+        var details = new RentalDetailsVm
+        {
+            RentalId = rental.Id,
+            MovieId = rental.MovieId,
+            MovieTitle = movie?.Name ?? $"Film #{rental.MovieId}",
+            GenreName = movie?.Genre?.Name ?? "-",
+            RentedAt = rental.RentedAt
+        };
+
+        return (RentalAccessStatus.Ok, details);
     }
 
     // I.6 Historique des locations d'un client (2 requêtes, évite N+1)

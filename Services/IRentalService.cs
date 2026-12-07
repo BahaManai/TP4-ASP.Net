@@ -6,6 +6,7 @@ namespace ASPCoreFirstApp.Services;
 public interface IRentalService
 {
     Task<(bool Success, string? Error)> RentAsync(int movieId, int customerId);
+    Task<(RentalAccessStatus Status, RentalDetailsVm? Details)> GetRentalDetailsForCustomerAsync(int rentalId, int customerId);
 
     // I.6 Service traversant deux contextes (Q4)
     Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId);

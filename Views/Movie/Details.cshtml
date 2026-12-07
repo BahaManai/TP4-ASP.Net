@@ -48,16 +48,17 @@
             <div class="card content-card">
                 <div class="card-body">
                     <h2 class="h5 mb-3">Location</h2>
-                    <form asp-action="Rent" method="post">
-                        <input type="hidden" name="id" value="@Model.Movie.Id" />
-                        <div class="mb-3">
-                            <label for="customerId" class="form-label">Client</label>
-                            <select id="customerId" name="customerId" asp-items="ViewBag.Customers" class="form-select" required>
-                                <option value="">Sélectionner un client</option>
-                            </select>
-                        </div>
-                        <button type="submit" class="btn btn-success">Louer</button>
-                    </form>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post">
+                            <button type="submit" class="btn btn-success">Louer ce film</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <p class="mb-2">Connectez-vous pour louer ce film.</p>
+                        <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-primary">Connexion</a>
+                    }
                 </div>
             </div>
         }
@@ -106,6 +107,8 @@
         <div class="card content-card">
             <div class="card-body">
                 <h2 class="h5 mb-3">Donner un avis</h2>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
                 <form asp-action="AddReview" method="post">
                     <input type="hidden" name="movieId" value="@Model.Movie.Id" />
                     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -131,12 +134,21 @@
                     </div>
                     <button type="submit" class="btn btn-primary">Publier l'avis</button>
                 </form>
+                }
+                else
+                {
+                    <p class="mb-2">Connectez-vous pour publier un avis.</p>
+                    <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-primary btn-sm">Connexion</a>
+                }
             </div>
         </div>
     </div>
 </div>
 
 <div class="mt-4">
-    <a asp-action="Edit" asp-route-id="@Model.Movie.Id" class="btn btn-outline-primary">Modifier</a>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Movie.Id" class="btn btn-outline-primary">Modifier</a>
+    }
     <a asp-action="Index" class="btn btn-secondary">Retour à la liste</a>
 </div>

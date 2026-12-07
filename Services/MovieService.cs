@@ -190,7 +190,12 @@ public class MovieService : IMovieService
 
     public async Task UpdateAsync(Movie movie)
     {
-        _movieRepository.Update(movie);
+        var existing = await _movieRepository.GetByIdAsync(movie.Id);
+        if (existing is null) return;
+
+        existing.Name = movie.Name;
+        existing.GenreId = movie.GenreId;
+        existing.IsAvailable = movie.IsAvailable;
         await _movieRepository.SaveChangesAsync();
     }
 

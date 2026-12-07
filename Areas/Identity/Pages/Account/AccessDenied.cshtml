@@ -1,0 +1,11 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "Accès refusé";
+}
+
+<div class="alert alert-danger mt-3">
+    <h1 class="h4">Accès refusé</h1>
+    <p class="mb-2">Vous n'avez pas les autorisations nécessaires pour accéder à cette page.</p>
+    <a asp-controller="Movie" asp-action="Index" class="btn btn-outline-danger btn-sm">Retour au catalogue</a>
+</div>

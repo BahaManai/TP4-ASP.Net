@@ -1,46 +1,32 @@
-using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
+using ASPCoreFirstApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace ASPCoreFirstApp.Controllers;
 
 public class CustomerController : Controller
 {
-    private readonly RentalDbContext _db;
+    private readonly ICustomerService _customerService;
     private readonly ILogger<CustomerController> _logger;
 
-    public CustomerController(RentalDbContext db, ILogger<CustomerController> logger)
+    public CustomerController(ICustomerService customerService, ILogger<CustomerController> logger)
     {
-        _db = db;
+        _customerService = customerService;
         _logger = logger;
     }
 
     public async Task<IActionResult> Index()
     {
-        var includeQuery = _db.Customers
-            .AsNoTracking()
-            .Include(customer => customer.MembershipType)
-            .OrderBy(customer => customer.Name);
+        var includeSql = _customerService.GetIncludeSql();
+        var projectionSql = _customerService.GetProjectionSql();
 
-        var projectionQuery = _db.Customers
-            .AsNoTracking()
-            .OrderBy(customer => customer.Name)
-            .Select(customer => new
-            {
-                customer.Name,
-                customer.Email,
-                MembershipType = customer.MembershipType!.Name,
-                customer.MembershipType!.DiscountPercent
-            });
+        _logger.LogInformation("SQL avec Include:\n{Sql}", includeSql);
+        _logger.LogInformation("SQL avec projection Select:\n{Sql}", projectionSql);
 
-        _logger.LogInformation("SQL avec Include:\n{Sql}", includeQuery.ToQueryString());
-        _logger.LogInformation("SQL avec projection Select:\n{Sql}", projectionQuery.ToQueryString());
-
-        ViewBag.IncludeSql = includeQuery.ToQueryString();
-        ViewBag.ProjectionSql = projectionQuery.ToQueryString();
-        return View(await includeQuery.ToListAsync());
+        ViewBag.IncludeSql = includeSql;
+        ViewBag.ProjectionSql = projectionSql;
+        return View(await _customerService.GetAllWithMembershipAsync());
     }
 
     public async Task<IActionResult> Create()
@@ -64,18 +50,14 @@ public class CustomerController : Controller
             return View(customer);
         }
 
-        _db.Customers.Add(customer);
-        await _db.SaveChangesAsync();
+        await _customerService.CreateAsync(customer);
         return RedirectToAction(nameof(Index));
     }
 
     private async Task LoadMembershipsAsync(int? selectedId = null)
     {
         ViewBag.Memberships = new SelectList(
-            await _db.MembershipTypes
-                .AsNoTracking()
-                .OrderBy(membership => membership.Name)
-                .ToListAsync(),
+            await _customerService.GetMembershipsOrderedAsync(),
             "Id",
             "Name",
             selectedId);

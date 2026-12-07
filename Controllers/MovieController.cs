@@ -1,66 +1,55 @@
-using ASPCoreFirstApp.Data;
 using ASPCoreFirstApp.Models;
 using ASPCoreFirstApp.Services;
 using ASPCoreFirstApp.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace ASPCoreFirstApp.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly CatalogDbContext _db;
-    private readonly RentalDbContext _rentalDb;
-    private readonly RentalService _rentalService;
-    private readonly MongoReviewService _reviewService;
+    private readonly IMovieService _movieService;
+    private readonly IGenreService _genreService;
+    private readonly ICustomerService _customerService;
+    private readonly IRentalService _rentalService;
+    private readonly IReviewService _reviewService;
 
     public MovieController(
-        CatalogDbContext db,
-        RentalDbContext rentalDb,
-        RentalService rentalService,
-        MongoReviewService reviewService)
+        IMovieService movieService,
+        IGenreService genreService,
+        ICustomerService customerService,
+        IRentalService rentalService,
+        IReviewService reviewService)
     {
-        _db = db;
-        _rentalDb = rentalDb;
+        _movieService = movieService;
+        _genreService = genreService;
+        _customerService = customerService;
         _rentalService = rentalService;
         _reviewService = reviewService;
     }
 
     public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
     {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 50);
         ViewBag.NameSortParam = string.IsNullOrEmpty(sortOrder) ? "name_desc" : "";
         ViewBag.GenreSortParam = sortOrder == "genre" ? "genre_desc" : "genre";
 
-        IQueryable<Movie> query = _db.Movies.AsNoTracking().Include(movie => movie.Genre);
-        query = sortOrder switch
-        {
-            "name_desc" => query.OrderByDescending(movie => movie.Name),
-            "genre" => query.OrderBy(movie => movie.Genre!.Name).ThenBy(movie => movie.Name),
-            "genre_desc" => query.OrderByDescending(movie => movie.Genre!.Name).ThenBy(movie => movie.Name),
-            _ => query.OrderBy(movie => movie.Name)
-        };
+        var result = await _movieService.GetPagedAsync(sortOrder, page, pageSize);
 
-        var totalCount = await query.CountAsync();
-        var movies = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-        ViewBag.Page = page;
-        ViewBag.PageSize = pageSize;
-        ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        ViewBag.Page = result.Page;
+        ViewBag.PageSize = result.PageSize;
+        ViewBag.TotalPages = result.TotalPages;
         ViewBag.SortOrder = sortOrder;
-        return View(movies);
+        return View(result.Items);
     }
 
     public async Task<IActionResult> Details(int? id)
     {
         if (id is null) return NotFound();
-        var movie = await _db.Movies.AsNoTracking().Include(item => item.Genre)
-            .FirstOrDefaultAsync(item => item.Id == id);
+        var movie = await _movieService.GetByIdWithGenreAsync(id.Value);
         if (movie is null) return NotFound();
 
         ViewBag.Customers = new SelectList(
-            await _rentalDb.Customers.AsNoTracking().OrderBy(customer => customer.Name).ToListAsync(),
+            await _customerService.GetAllOrderedAsync(),
             "Id",
             "Name");
         ViewBag.RentError = TempData["RentError"];
@@ -133,9 +122,7 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        movie.IsAvailable = true;
-        _db.Movies.Add(movie);
-        await _db.SaveChangesAsync();
+        await _movieService.CreateAsync(movie);
         return RedirectToAction(nameof(Index));
     }
 
@@ -155,8 +142,9 @@ public class MovieController : Controller
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null) return NotFound();
-        var movie = await _db.Movies.FindAsync(id);
+        var movie = await _movieService.GetByIdAsync(id.Value);
         if (movie is null) return NotFound();
+
         await LoadGenresAsync(movie.GenreId);
         return View(movie);
     }
@@ -172,16 +160,14 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        _db.Update(movie);
-        await _db.SaveChangesAsync();
+        await _movieService.UpdateAsync(movie);
         return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
-        var movie = await _db.Movies.AsNoTracking().Include(item => item.Genre)
-            .FirstOrDefaultAsync(item => item.Id == id);
+        var movie = await _movieService.GetByIdWithGenreAsync(id.Value);
         return movie is null ? NotFound() : View(movie);
     }
 
@@ -189,20 +175,14 @@ public class MovieController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
-        if (movie is not null)
-        {
-            _db.Movies.Remove(movie);
-            await _db.SaveChangesAsync();
-        }
-
+        await _movieService.DeleteAsync(id);
         return RedirectToAction(nameof(Index));
     }
 
     private async Task LoadGenresAsync(Guid? selectedGenreId = null)
     {
         ViewBag.GenreId = new SelectList(
-            await _db.Genres.AsNoTracking().OrderBy(genre => genre.Name).ToListAsync(),
+            await _genreService.GetAllOrderedAsync(),
             "Id", "Name", selectedGenreId);
     }
 }

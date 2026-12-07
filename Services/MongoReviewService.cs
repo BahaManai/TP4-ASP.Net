@@ -3,7 +3,7 @@ using ASPCoreFirstApp.Repositories;
 
 namespace ASPCoreFirstApp.Services;
 
-public class MongoReviewService
+public class MongoReviewService : IReviewService
 {
     private readonly IReviewRepository _reviewRepository;
 
